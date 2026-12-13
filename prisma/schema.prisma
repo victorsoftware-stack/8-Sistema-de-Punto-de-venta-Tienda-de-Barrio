@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  color     String    @default("#15803D")
+  icon      String    @default("Package")
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id             String          @id @default(cuid())
+  sku            String          @unique
+  name           String
+  description    String?
+  imageUrl       String
+  costPrice      Int
+  salePrice      Int
+  stock          Int             @default(0)
+  minStock       Int             @default(5)
+  unit           String          @default("unidad")
+  active         Boolean         @default(true)
+  categoryId     String
+  category       Category        @relation(fields: [categoryId], references: [id])
+  saleItems      SaleItem[]
+  stockMovements StockMovement[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([categoryId])
+  @@index([active])
+}
+
+model Sale {
+  id            String     @id @default(cuid())
+  receiptNumber String     @unique
+  subtotal      Int
+  discount      Int        @default(0)
+  total         Int
+  totalCost     Int
+  profit        Int
+  amountPaid    Int
+  changeAmount  Int        @default(0)
+  paymentMethod String          @default("EFECTIVO")
+  customerName  String?
+  notes         String?
+  status        String          @default("COMPLETADA")
+  items         SaleItem[]
+  creditPayments CreditPayment[]
+  createdAt     DateTime        @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([paymentMethod])
+}
+
+model SaleItem {
+  id          String  @id @default(cuid())
+  saleId      String
+  sale        Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  productName String
+  quantity    Int
+  unitPrice   Int
+  unitCost    Int
+  lineTotal   Int
+  lineProfit  Int
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type          String
+  quantity      Int
+  previousStock Int
+  newStock      Int
+  reason        String
+  createdAt     DateTime @default(now())
+
+  @@index([productId])
+  @@index([createdAt])
+}
+
+model CreditPayment {
+  id            String   @id @default(cuid())
+  saleId        String
+  sale          Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  amount        Int
+  paymentMethod String   @default("EFECTIVO")
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  @@index([saleId])
+}
+
+model StoreSettings {
+  id            String   @id @default("default")
+  storeName     String   @default("LA TIENDITA POS")
+  subtitle      String   @default("Tienda de Barrio · Mercado Fresco")
+  taxId         String   @default("")
+  address       String   @default("Barrio Centro, Calle Principal #12-34")
+  phone         String   @default("300 000 0000")
+  receiptFooter String   @default("¡Gracias por apoyar el comercio de tu barrio!")
+  ownerPin      String   @default("1234")
+  cashierPin    String   @default("0000")
+  updatedAt     DateTime @updatedAt
+}
